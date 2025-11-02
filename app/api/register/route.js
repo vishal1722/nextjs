@@ -3,29 +3,28 @@ import dbConnect from "@/utils/dbConnect";
 import User from "@/app/models/user";
 import bcrypt from "bcrypt";
 
-
-
 export async function POST(req) {
   await dbConnect();
 
-  const body = await req.json();
-  const {name,email,password} = body;
+  try {
+    const body = await req.json();
+    const { name, email, password } = body;
 
-  try{
-    await new User({
-        name,
-        email,
-        password: await bcrypt.hash(password, 10)
+    if (!name || !email || !password) {
+      return NextResponse.json({ error: "All fields required" }, { status: 400 });
+    }
 
+    const hashedPassword = await bcrypt.hash(password, 10);
+
+    const user = await new User({
+      name,
+      email,
+      password: hashedPassword,
     }).save();
 
-    console.log("user created = >", user);
-   return NextResponse.json(user)
-    
-  }catch (err){
-    console.log(err)
-    return NextResponse.json({err: err.message}, {status:500})
+    return NextResponse.json({ message: "User created", user }, { status: 201 });
+  } catch (error) {
+    console.error("Error in register route:", error);
+    return NextResponse.json({ error: error.message }, { status: 500 });
   }
-
-
 }
